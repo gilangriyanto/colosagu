@@ -1,0 +1,39 @@
+# Lingkungan development lokal (BUKAN untuk production).
+# Jalankan: docker compose up -d   → API di http://localhost:8000
+# Kredensial di bawah hanya untuk database lokal di laptop, bukan secret production.
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: colosagu
+      MYSQL_USER: colosagu
+      MYSQL_PASSWORD: colosagu
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3307:3306" # 3307 supaya tidak bentrok dengan MySQL XAMPP (3306)
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: ./docker/php
+    working_dir: /var/www/backend
+    volumes:
+      - ./backend:/var/www/backend
+      # vendor/ di volume Docker: jauh lebih cepat di Windows daripada bind mount
+      - backend-vendor:/var/www/backend/vendor
+    ports:
+      - "8000:8000"
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  backend-vendor:
