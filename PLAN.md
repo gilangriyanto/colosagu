@@ -1,6 +1,6 @@
 # PLAN — Revamp Colo Sagu
 
-Status: **DRAF, menunggu persetujuan.** Belum ada kode yang diubah.
+Status: **DISETUJUI**. Keputusan pemilik ada di bagian 10 dan **mengalahkan** isi bagian lain kalau bertentangan. Bagian 9 disimpan sebagai arsip pertanyaan.
 Branch: `refactor/revamp-colosagu`. Dasar temuan: [AUDIT_REPORT.md](AUDIT_REPORT.md).
 
 Bagian 9 berisi pertanyaan yang perlu dijawab sebelum Tahap 1.
@@ -32,7 +32,8 @@ Bagian 9 berisi pertanyaan yang perlu dijawab sebelum Tahap 1.
 | `public/index.html` | File HTML nyasar, tidak dipakai Vite. Ada client key Midtrans di dalamnya. |
 | `public/gallery/*`, `public/blog-images/*` | Gambar upload lama (data lama tidak dipakai). Upload baru disimpan oleh Laravel. |
 | `README.md` (isi lama) | Template Lovable + key Midtrans. Ditulis ulang di Tahap 5. |
-| `PULL_REQUEST_TEMPLATE.md` | ❓ Lihat pertanyaan Q7. |
+| `PULL_REQUEST_TEMPLATE.md` | Dipindah ke `.github/PULL_REQUEST_TEMPLATE.md` (tidak dihapus). |
+| `src/pages/admin/UsersTable.tsx` | Menu Users dihapus (keputusan Q2). Diganti form "Ganti Password". |
 
 ### 2b. File di `src/` yang mati (tidak di-import dari mana pun, dicek lewat import graph dari `main.tsx`)
 
@@ -97,7 +98,7 @@ Semua tabel punya `id` (bigint auto increment) dan `created_at`/`updated_at` kec
 
 | Tabel | Kolom | Catatan |
 |---|---|---|
-| `users` | `name`, `email` (unique), `password` (bcrypt), `remember_token` | Semua user = admin (sama seperti sekarang). Admin pertama dibuat seeder dari env `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`. |
+| `users` | `name`, `email` (unique), `password` (bcrypt), `remember_token` | Hanya **1 akun admin**, dibuat seeder dari env `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`. Tidak ada CRUD user. |
 | `personal_access_tokens` | (bawaan Sanctum) | Token login admin. |
 | `programs` | `title`, `description` (text), `icon` (string, salah satu dari daftar ikon yang dikenali FE), `status` (string: Aktif/Berkelanjutan/Ekspansi/Prioritas/Pengembangan), `is_active` (bool) | Sama dengan sekarang. |
 | `blog_posts` | `title`, `excerpt` (text), `content` (longtext, **HTML yang sudah disanitasi**), `author`, `is_published` (bool) | URL artikel tetap `/artikel/:id`. |
@@ -143,8 +144,7 @@ Prefix semua: `/api`. Respons JSON konsisten:
 
 | Method | Path | Fungsi |
 |---|---|---|
-| GET/POST | `/admin/users` | List / tambah admin |
-| PUT/DELETE | `/admin/users/{id}` | Edit / hapus admin (tidak bisa hapus diri sendiri / admin terakhir) |
+| PUT | `/auth/password` | Ganti password admin yang login (`current_password`, `password`, `password_confirmation`); token lain dicabut |
 | GET/POST | `/admin/programs` · PUT/DELETE `/admin/programs/{id}` | CRUD program |
 | GET/POST | `/admin/blog-posts` · GET/PUT/DELETE `/admin/blog-posts/{id}` | CRUD artikel (termasuk draft) |
 | POST | `/admin/blog-images` | Upload gambar di dalam artikel → `{ data: { url } }` |
@@ -261,3 +261,19 @@ Catatan: untuk kerja gue sendiri di Tahap 2 gue juga perlu PHP 8.3 + Composer; d
 **Q8. TypeScript `strict` mode.** Sekarang mati. Menyalakannya bikin kode lebih aman tapi menyentuh hampir semua file. Rekomendasi: **tetap mati** untuk revamp ini; target "0 error tsc & ESLint" pakai konfigurasi sekarang. Setuju?
 
 **Q9. Struktur git**: branch ini dibuat dari `feature/FE-complete-website` (16 commit di depan `main` lokal, berisi semua merge terakhir). Nanti PR ke `main`. OK?
+
+---
+
+## 10. Keputusan pemilik (final, 4 Des 2026)
+
+| # | Keputusan | Dampak ke rencana |
+|---|---|---|
+| Q1 | Teks statis dikumpulkan di **`frontend/src/config/site.ts`**. Data kontak/sosmed asli **belum ada** → semua info kontak, sosmed, dan email **disembunyikan**. Tidak boleh ada data palsu. | Section Contact & ikon sosmed footer hanya tampil kalau field-nya diisi di `site.ts`. |
+| Q2 | **Menu Users dihapus.** Cukup 1 admin dari seeder + env. **Tambah fitur ganti password** untuk admin yang login. | Hapus `UsersTable.tsx` & endpoint `/admin/users`. Tambah `PUT /api/auth/password` + form "Ganti Password" di dashboard admin. |
+| Q3 | Link footer mati diarahkan ke section yang ada / dihapus. | Sesuai rekomendasi. |
+| Q4 | Payment mati → tampil **"Donasi online segera hadir"**. **Total donasi disembunyikan** selama `PAYMENT_ENABLED=false`. Info rekening **belum ada → tidak ditampilkan sama sekali**. | `/donation-info` tidak mengirim `total_collected` saat payment mati. |
+| Q5 | Dev lokal pakai **Docker (PHP 8.3 + MySQL 8)**. Docker Desktop boleh dinyalakan. **Instalasi XAMPP tidak boleh diubah.** | `docker-compose.yml` di root. MySQL container pakai port host selain 3306 kalau bentrok dengan XAMPP. |
+| Q6 | Domain `colosagu.id` + `api.colosagu.id`. **`www` dipakai tapi redirect ke non-www** lewat `.htaccess`. | Aturan redirect di `frontend/public/.htaccess` + dicatat di `DEPLOYMENT.md`. CORS cukup `https://colosagu.id`. |
+| Q7 | `PULL_REQUEST_TEMPLATE.md` **dipindah ke `.github/`**. | Tahap 1. |
+| Q8 | TypeScript `strict` tetap mati. Target **0 error & 0 warning** (build, tsc, ESLint). | — |
+| Q9 | Buat **PR ke `main`, JANGAN di-merge.** Pemilik yang review & merge. | PR dibuat setelah Tahap 5. |
