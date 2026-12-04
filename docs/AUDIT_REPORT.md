@@ -1,5 +1,7 @@
 # Audit Report — colo-sagu-profile-website
 
+> **Catatan (setelah revamp dimulai):** laporan ini menggambarkan kondisi repo **sebelum** revamp. Path seperti `server/`, `backend-deploy/`, `src/...` merujuk ke struktur lama (sekarang `src/` ada di `frontend/src/`, dan `server/` sudah dihapus).
+
 Tanggal audit: 4 Des 2026 · Branch: `feature/FE-complete-website` (HEAD `41fcb52`) · Mode: read-only (tidak ada file yang diubah selain laporan ini).
 
 > Semua secret dalam laporan ini **disebut lokasinya saja**, isinya tidak ditampilkan.
