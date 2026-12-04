@@ -39,7 +39,7 @@ const Footer = () => {
             <div className="lg:col-span-1">
               <div className="flex items-center mb-6">
                 <img
-                  src="/lovable-uploads/908c9c8a-4be9-4f88-a48c-d7b22f694a9b.png"
+                  src="/images/logo.png"
                   alt="Colo Sagu Nusantara"
                   className="h-12 w-auto filter brightness-0 invert"
                 />

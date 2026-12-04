@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/sidebar";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
-  Users,
   Gift,
   Image as ImageIcon,
   List,
@@ -23,7 +22,6 @@ import {
   Shield,
 } from "lucide-react";
 import DonasiTable from "./admin/DonasiTable";
-import UsersTable from "./admin/UsersTable";
 import EventsTable from "./admin/EventsTable";
 import GalleryTable from "./admin/GalleryTable";
 import VideosTable from "./admin/VideosTable";
@@ -32,7 +30,6 @@ import BlogPostsTable from "./admin/BlogPostsTable";
 
 const menu = [
   { key: "donasi", label: "Donasi", icon: <Gift className="w-4 h-4" /> },
-  { key: "users", label: "Users", icon: <Users className="w-4 h-4" /> },
   { key: "events", label: "Events", icon: <List className="w-4 h-4" /> },
   { key: "gallery", label: "Gallery", icon: <ImageIcon className="w-4 h-4" /> },
   { key: "videos", label: "Videos", icon: <Youtube className="w-4 h-4" /> },
@@ -135,7 +132,6 @@ export default function AdminDashboard() {
         <SidebarInset>
           <div className="w-full max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-4 md:py-8 min-h-screen">
             {active === "donasi" && <DonasiTable />}
-            {active === "users" && <UsersTable />}
             {active === "events" && <EventsTable />}
             {active === "gallery" && <GalleryTable />}
             {active === "videos" && <VideosTable />}
