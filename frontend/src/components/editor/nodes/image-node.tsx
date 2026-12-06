@@ -14,7 +14,7 @@ import type {
 } from "lexical"
 import { $applyNodeReplacement, createEditor, DecoratorNode } from "lexical"
 
-const ImageComponent = React.lazy(() => import("../editor-ui/image-component"))
+import ImageComponent from "../editor-ui/lazy-image-component"
 
 export interface ImagePayload {
   altText: string

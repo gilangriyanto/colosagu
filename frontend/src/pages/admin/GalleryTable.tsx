@@ -1,281 +1,172 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  useReactTable,
-  getCoreRowModel,
-  flexRender,
-  ColumnDef,
-} from "@tanstack/react-table";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { useEffect, useState } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Plus, Edit, Trash2, Image as ImageIcon } from "lucide-react";
-import axios from "axios";
-import { useRef } from "react";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AdminDataTable } from "@/components/admin/AdminDataTable";
+import { RowActions } from "@/components/admin/RowActions";
+import { useAdminDelete, useAdminList, useAdminSave } from "@/api/admin";
+import { getErrorMessage } from "@/lib/api";
+import { formatDate } from "@/lib/format";
+import type { GalleryItem } from "@/lib/types";
+
+const MAX_SIZE_MB = 5;
+const ACCEPTED_TYPES = "image/jpeg,image/png,image/webp";
 
 export default function GalleryTable() {
-  const [data, setData] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data = [], isPending, isError, error, refetch } = useAdminList<GalleryItem>("gallery");
+  const save = useAdminSave<FormData>("gallery");
+  const remove = useAdminDelete("gallery");
   const [open, setOpen] = useState(false);
-  const [editRow, setEditRow] = useState<any>(null);
-  const [form, setForm] = useState({ title: "", url: "" });
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [editRow, setEditRow] = useState<GalleryItem | null>(null);
+  const [title, setTitle] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
+  // Pratinjau file yang dipilih (dibuat di browser, belum di-upload).
   useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const res = await axios.get("/api/gallery");
-      console.log("Gallery data:", res.data);
-      setData(res.data);
-    } catch (err) {
-      console.error("Error fetching gallery:", err);
+    if (!file) {
+      setPreviewUrl(null);
+      return;
     }
-    setLoading(false);
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  const openDialog = (row: GalleryItem | null) => {
+    setEditRow(row);
+    setTitle(row?.title ?? "");
+    setFile(null);
+    setOpen(true);
   };
 
-  const columns = useMemo<ColumnDef<any, any>[]>(
-    () => [
-      { accessorKey: "title", header: "Judul" },
-      {
-        accessorKey: "url",
-        header: "Gambar",
-        cell: (info) => (
-          <img src={info.getValue()} alt="gallery" className="h-12 rounded" />
-        ),
-      },
-      {
-        id: "actions",
-        header: "Aksi",
-        cell: ({ row }) => (
-          <div className="flex gap-2">
-            <Button
-              size="icon"
-              variant="outline"
-              onClick={() => handleEdit(row.original)}
-            >
-              <Edit className="w-4 h-4" />
-            </Button>
-            <Button
-              size="icon"
-              variant="destructive"
-              onClick={() => handleDelete(row.original)}
-            >
-              <Trash2 className="w-4 h-4" />
-            </Button>
-          </div>
-        ),
-      },
-    ],
-    []
-  );
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = e.target.files?.[0] ?? null;
+    if (selected && selected.size > MAX_SIZE_MB * 1024 * 1024) {
+      toast.error(`File terlalu besar. Maksimal ${MAX_SIZE_MB} MB.`);
+      e.target.value = "";
+      return;
+    }
+    setFile(selected);
+  };
 
-  const table = useReactTable({
-    data,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-  });
-
-  function handleEdit(row: any) {
-    setEditRow(row);
-    setForm({ title: row.title, url: row.url });
-    setOpen(true);
-  }
-  function handleDelete(row: any) {
-    if (!confirm(`Hapus foto "${row.title}"?`)) return;
-    setLoading(true);
-    axios
-      .delete(`/api/gallery/${row.id}`)
-      .then(() => {
-        fetchData();
-      })
-      .catch((err) => {
-        console.error("Error deleting gallery:", err);
-        alert("Gagal menghapus foto");
-      })
-      .finally(() => setLoading(false));
-  }
-  function handleCreate() {
-    setEditRow(null);
-    setForm({ title: "", url: "" });
-    if (fileInputRef.current) fileInputRef.current.value = "";
-    setOpen(true);
-  }
-  function handleSubmit(e: any) {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.title || !form.url) {
-      alert("Judul dan gambar harus diisi");
+    if (!editRow && !file) {
+      toast.error("Pilih gambar terlebih dahulu");
       return;
     }
-    setLoading(true);
-    const promise = editRow
-      ? axios.put(`/api/gallery/${editRow.id}`, form)
-      : axios.post("/api/gallery", form);
-
-    promise
-      .then(() => {
-        console.log("Gallery saved successfully");
-        setOpen(false);
-        fetchData();
-        // Reset form
-        setForm({ title: "", url: "" });
-        setEditRow(null);
-        if (fileInputRef.current) fileInputRef.current.value = "";
-      })
-      .catch((err) => {
-        console.error("Error saving gallery:", err);
-        alert("Gagal menyimpan foto");
-      })
-      .finally(() => setLoading(false));
-  }
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    // Validate file size (max 5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      alert("File terlalu besar. Maksimal 5MB.");
-      return;
-    }
-
     const formData = new FormData();
-    formData.append("image", file);
-    setLoading(true);
-    axios
-      .post("/api/gallery/upload", formData)
-      .then((res) => {
-        console.log("Upload success:", res.data);
-        setForm((f) => ({ ...f, url: res.data.url }));
-      })
-      .catch((err) => {
-        console.error("Upload error:", err);
-        alert("Gagal upload gambar. Coba lagi.");
-      })
-      .finally(() => setLoading(false));
-  }
+    formData.append("title", title);
+    if (file) formData.append("image", file);
+
+    try {
+      await save.mutateAsync({ id: editRow?.id, payload: formData });
+      toast.success(editRow ? "Foto berhasil diperbarui" : "Foto berhasil ditambahkan");
+      setOpen(false);
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Gagal menyimpan foto"));
+    }
+  };
+
+  const handleDelete = async (row: GalleryItem) => {
+    if (!confirm(`Hapus foto "${row.title}"? File gambarnya juga akan dihapus.`)) return;
+    try {
+      await remove.mutateAsync(row.id);
+      toast.success("Foto berhasil dihapus");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Gagal menghapus foto"));
+    }
+  };
+
+  const columns: ColumnDef<GalleryItem>[] = [
+    { accessorKey: "title", header: "Judul" },
+    {
+      accessorKey: "url",
+      header: "Gambar",
+      enableSorting: false,
+      cell: ({ row }) => <img src={row.original.url} alt={row.original.title} loading="lazy" className="h-12 w-16 object-cover rounded" />,
+    },
+    { accessorKey: "created_at", header: "Tanggal", cell: ({ row }) => formatDate(row.original.created_at) },
+    {
+      id: "actions",
+      header: "Aksi",
+      cell: ({ row }) => (
+        <RowActions
+          onEdit={() => openDialog(row.original)}
+          onDelete={() => void handleDelete(row.original)}
+          disabled={remove.isPending}
+        />
+      ),
+    },
+  ];
+
+  const shownImage = previewUrl ?? editRow?.url;
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>Galeri Foto</CardTitle>
-        <Button onClick={handleCreate} size="sm" className="gap-2">
+      <CardHeader className="flex flex-row flex-wrap gap-2 items-center justify-between">
+        <div>
+          <CardTitle>Galeri Foto</CardTitle>
+          <CardDescription>Format JPG, PNG, atau WEBP, maksimal {MAX_SIZE_MB} MB.</CardDescription>
+        </div>
+        <Button onClick={() => openDialog(null)} size="sm" className="gap-2">
           <Plus className="w-4 h-4" />
           Tambah
         </Button>
       </CardHeader>
       <CardContent>
-        <div className="overflow-x-auto">
-          <table className="min-w-full border text-sm">
-            <thead>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <tr key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => (
-                    <th
-                      key={header.id}
-                      className="px-4 py-2 bg-forest text-white"
-                    >
-                      {flexRender(
-                        header.column.columnDef.header,
-                        header.getContext()
-                      )}
-                    </th>
-                  ))}
-                </tr>
-              ))}
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={columns.length} className="text-center py-6">
-                    Memuat data...
-                  </td>
-                </tr>
-              ) : data.length === 0 ? (
-                <tr>
-                  <td colSpan={columns.length} className="text-center py-6">
-                    Belum ada foto
-                  </td>
-                </tr>
-              ) : (
-                table.getRowModel().rows.map((row) => (
-                  <tr key={row.id} className="border-b hover:bg-secondary/30">
-                    {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="px-4 py-2">
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <AdminDataTable
+          columns={columns}
+          data={data}
+          isPending={isPending}
+          isError={isError}
+          error={error}
+          onRetry={() => void refetch()}
+          emptyText="Belum ada foto"
+        />
       </CardContent>
-      <Dialog
-        open={open}
-        onOpenChange={(isOpen) => {
-          setOpen(isOpen);
-          if (!isOpen) {
-            // Reset form when dialog closes
-            setForm({ title: "", url: "" });
-            setEditRow(null);
-            if (fileInputRef.current) fileInputRef.current.value = "";
-          }
-        }}
-      >
+
+      <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{editRow ? "Edit Foto" : "Tambah Foto"}</DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4 mt-2">
+          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 mt-2">
             <div>
-              <label className="block mb-1">Judul</label>
+              <Label htmlFor="gallery-title">Judul</Label>
               <Input
-                value={form.title}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, title: e.target.value }))
-                }
+                id="gallery-title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                maxLength={255}
                 required
               />
             </div>
             <div>
-              <label className="block mb-1">Gambar</label>
+              <Label htmlFor="gallery-image">
+                Gambar {editRow ? "(kosongkan kalau tidak diganti)" : "*"}
+              </Label>
               <input
-                ref={fileInputRef}
+                id="gallery-image"
                 type="file"
-                accept="image/*"
+                accept={ACCEPTED_TYPES}
                 onChange={handleFileChange}
-                className="block w-full text-sm"
+                className="block w-full text-sm mt-1"
               />
-              {form.url && (
-                <img
-                  src={form.url}
-                  alt="preview"
-                  className="h-24 mt-2 rounded border"
-                />
+              {shownImage && (
+                <img src={shownImage} alt="Pratinjau" className="h-24 mt-2 rounded border object-cover" />
               )}
             </div>
             <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setOpen(false)}
-              >
-                Batal
-              </Button>
-              <Button type="submit" disabled={loading}>
-                {loading ? "Mengupload..." : "Simpan"}
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>Batal</Button>
+              <Button type="submit" disabled={save.isPending}>
+                {save.isPending ? "Mengupload..." : "Simpan"}
               </Button>
             </div>
           </form>

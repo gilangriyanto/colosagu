@@ -1,33 +1,39 @@
-import { Leaf, Heart, Facebook, Instagram, Youtube, Mail } from "lucide-react";
+import { Facebook, Heart, Instagram, Mail, Youtube } from "lucide-react";
+import { Link } from "react-router-dom";
+import { hasContactInfo, site } from "@/config/site";
+
+interface FooterLink {
+  name: string;
+  /** "#section" untuk bagian di halaman depan, "/halaman" untuk halaman lain. */
+  href: string;
+}
 
 const Footer = () => {
-  const footerLinks = {
+  const footerLinks: Record<string, FooterLink[]> = {
     "Tentang Kami": [
       { name: "Profil Colo Sagu", href: "#about" },
-      { name: "Tim Kami", href: "#team" },
-      { name: "Visi & Misi", href: "#mission" },
-      { name: "Kolaborasi", href: "#collaboration" },
+      ...(hasContactInfo ? [{ name: "Kontak", href: "#contact" }] : []),
     ],
     Program: [
-      { name: "Budidaya Sagu", href: "#cultivation" },
-      { name: "Edukasi Pangan", href: "#education" },
-      { name: "Pemberdayaan", href: "#empowerment" },
-      { name: "Konservasi", href: "#conservation" },
-    ],
-    Dukungan: [
+      { name: "Aksi Colo Sagu", href: "#programs" },
+      { name: "Semua Program", href: "/programs" },
       { name: "Cara Donasi", href: "#donate" },
-      { name: "Program Volunteer", href: "#volunteer" },
-      { name: "Kemitraan", href: "#partnership" },
-      { name: "Sponsorship", href: "#sponsor" },
+    ],
+    Jelajahi: [
+      { name: "Blog Colo", href: "/blog" },
+      { name: "Galeri Foto", href: "/gallery" },
     ],
   };
 
+  // Ikon sosmed/email hanya muncul kalau alamatnya diisi di config/site.ts.
   const socialLinks = [
-    { icon: Facebook, href: "#", label: "Facebook" },
-    { icon: Instagram, href: "#", label: "Instagram" },
-    { icon: Youtube, href: "#", label: "YouTube" },
-    { icon: Mail, href: "mailto:info@colosagu.org", label: "Email" },
-  ];
+    { icon: Facebook, href: site.social.facebook, label: "Facebook" },
+    { icon: Instagram, href: site.social.instagram, label: "Instagram" },
+    { icon: Youtube, href: site.social.youtube, label: "YouTube" },
+    { icon: Mail, href: site.contact.email ? `mailto:${site.contact.email}` : "", label: "Email" },
+  ].filter((social) => social.href.trim() !== "");
+
+  const linkClass = "text-white/80 hover:text-white transition-colors duration-200 hover:underline";
 
   return (
     <footer className="bg-gradient-to-b from-forest to-forest-light text-white">
@@ -40,26 +46,29 @@ const Footer = () => {
               <div className="flex items-center mb-6">
                 <img
                   src="/images/logo.png"
-                  alt="Colo Sagu Nusantara"
+                  alt={site.name}
                   className="h-12 w-auto filter brightness-0 invert"
                 />
               </div>
               <p className="text-white/80 mb-6 leading-relaxed">
-                Membangun ketahanan pangan Papua yang berkelanjutan melalui
-                pelestarian budaya pangan lokal dan pemberdayaan masyarakat.
+                {site.footer.description}
               </p>
-              <div className="flex space-x-4">
-                {socialLinks.map((social, index) => (
-                  <a
-                    key={index}
-                    href={social.href}
-                    aria-label={social.label}
-                    className="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-sago transition-colors duration-200"
-                  >
-                    <social.icon className="w-5 h-5" />
-                  </a>
-                ))}
-              </div>
+              {socialLinks.length > 0 && (
+                <div className="flex space-x-4">
+                  {socialLinks.map((social) => (
+                    <a
+                      key={social.label}
+                      href={social.href}
+                      aria-label={social.label}
+                      target={social.href.startsWith("http") ? "_blank" : undefined}
+                      rel="noopener noreferrer"
+                      className="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-sago transition-colors duration-200"
+                    >
+                      <social.icon className="w-5 h-5" />
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Links Sections */}
@@ -69,14 +78,17 @@ const Footer = () => {
                   {category}
                 </h4>
                 <ul className="space-y-3">
-                  {links.map((link, index) => (
-                    <li key={index}>
-                      <a
-                        href={link.href}
-                        className="text-white/80 hover:text-white transition-colors duration-200 hover:underline"
-                      >
-                        {link.name}
-                      </a>
+                  {links.map((link) => (
+                    <li key={link.name}>
+                      {link.href.startsWith("/") ? (
+                        <Link to={link.href} className={linkClass}>
+                          {link.name}
+                        </Link>
+                      ) : (
+                        <a href={link.href} className={linkClass}>
+                          {link.name}
+                        </a>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -85,54 +97,15 @@ const Footer = () => {
           </div>
         </div>
 
-        {/* Newsletter Section */}
-        {/* <div className="border-t border-white/20 py-8">
-          <div className="grid md:grid-cols-2 gap-6 items-center">
-            <div>
-              <h4 className="text-xl font-semibold mb-2 flex items-center">
-                <Leaf className="w-5 h-5 mr-2 text-sago" />
-                Berlangganan Newsletter
-              </h4>
-              <p className="text-white/80">
-                Dapatkan update terbaru tentang program dan kegiatan Colo Sagu
-              </p>
-            </div>
-            <div className="flex gap-3">
-              <input
-                type="email"
-                placeholder="Email Anda"
-                className="flex-1 px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white placeholder-white/60 focus:outline-none focus:border-sago"
-              />
-              <button className="px-6 py-3 bg-sago hover:bg-sago/80 rounded-lg font-medium transition-colors duration-200">
-                Daftar
-              </button>
-            </div>
-          </div>
-        </div> */}
-
         {/* Bottom Footer */}
         <div className="border-t border-white/20 py-6">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="flex items-center text-white/80">
               <Heart className="w-4 h-4 mr-2 text-sago" />
-              <span>Dibuat dengan ♥ untuk Papua</span>
+              <span>{site.footer.madeWith}</span>
             </div>
             <div className="text-white/80 text-sm">
-              © 2024 Colo Sagu Nusantara. Semua hak dilindungi.
-            </div>
-            <div className="flex items-center space-x-6 text-sm">
-              <a
-                href="#privacy"
-                className="text-white/80 hover:text-white transition-colors"
-              >
-                Kebijakan Privasi
-              </a>
-              <a
-                href="#terms"
-                className="text-white/80 hover:text-white transition-colors"
-              >
-                Syarat & Ketentuan
-              </a>
+              © {new Date().getFullYear()} {site.name}. Semua hak dilindungi.
             </div>
           </div>
         </div>

@@ -43,7 +43,7 @@ import { $isImageNode } from "@/components/editor/nodes/image-node"
 
 const imageCache = new Set()
 
-export const RIGHT_CLICK_IMAGE_COMMAND: LexicalCommand<MouseEvent> =
+const RIGHT_CLICK_IMAGE_COMMAND: LexicalCommand<MouseEvent> =
   createCommand("RIGHT_CLICK_IMAGE_COMMAND")
 
 function useSuspenseImage(src: string) {

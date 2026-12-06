@@ -3,8 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAuth } from "../contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/use-auth";
+import { getErrorMessage } from "@/lib/api";
 import { Eye, EyeOff, Shield, Lock, Mail, AlertCircle } from "lucide-react";
 
 const AdminLogin = () => {
@@ -13,8 +14,10 @@ const AdminLogin = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const { login } = useAuth();
+  const { user, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = (location.state as { from?: string } | null)?.from ?? "/admin";
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,18 +25,19 @@ const AdminLogin = () => {
     setError("");
 
     try {
-      const success = await login(email, password);
-      if (success) {
-        navigate("/admin");
-      } else {
-        setError("Email atau password salah");
-      }
+      await login(email.trim(), password);
+      navigate(redirectTo, { replace: true });
     } catch (err) {
-      setError("Terjadi kesalahan saat login");
+      setError(getErrorMessage(err, "Terjadi kesalahan saat login"));
     } finally {
       setLoading(false);
     }
   };
+
+  // Sudah login → langsung ke dashboard.
+  if (user) {
+    return <Navigate to="/admin" replace />;
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center relative overflow-hidden px-4">
@@ -132,6 +136,7 @@ const AdminLogin = () => {
                   <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-green-500 transition-colors" />
                   <button
                     type="button"
+                    aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
                   >
@@ -146,7 +151,8 @@ const AdminLogin = () => {
 
               {/* Error Message */}
               {error && (
-                <div className="flex items-center gap-2 text-red-600 text-sm bg-red-50 border border-red-200 p-3 rounded-lg animate-bounce">
+                <div role="alert"
+                  className="flex items-center gap-2 text-red-600 text-sm bg-red-50 border border-red-200 p-3 rounded-lg">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
                   {error}
                 </div>
@@ -177,7 +183,7 @@ const AdminLogin = () => {
         {/* Footer */}
         <div className="text-center mt-8">
           <p className="text-white/60 text-sm">
-            Sistem Admin Colo Sagu Dashboard © 2025
+            Sistem Admin Colo Sagu Dashboard © {new Date().getFullYear()}
           </p>
         </div>
       </div>

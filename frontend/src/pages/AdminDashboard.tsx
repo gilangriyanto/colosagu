@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   SidebarProvider,
   Sidebar,
@@ -9,36 +10,50 @@ import {
   SidebarGroup,
   SidebarGroupLabel,
   SidebarInset,
+  SidebarTrigger,
 } from "@/components/ui/sidebar";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import {
+  ExternalLink,
+  FileText,
   Gift,
   Image as ImageIcon,
-  List,
-  Youtube,
-  Target,
-  FileText,
+  KeyRound,
   Leaf,
+  List,
+  LogOut,
   Shield,
+  Target,
+  Youtube,
 } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 import DonasiTable from "./admin/DonasiTable";
 import EventsTable from "./admin/EventsTable";
 import GalleryTable from "./admin/GalleryTable";
 import VideosTable from "./admin/VideosTable";
 import ProgramsTable from "./admin/ProgramsTable";
 import BlogPostsTable from "./admin/BlogPostsTable";
+import ChangePasswordForm from "./admin/ChangePasswordForm";
 
 const menu = [
-  { key: "donasi", label: "Donasi", icon: <Gift className="w-4 h-4" /> },
-  { key: "events", label: "Events", icon: <List className="w-4 h-4" /> },
-  { key: "gallery", label: "Gallery", icon: <ImageIcon className="w-4 h-4" /> },
-  { key: "videos", label: "Videos", icon: <Youtube className="w-4 h-4" /> },
-  { key: "programs", label: "Programs", icon: <Target className="w-4 h-4" /> },
-  { key: "blog", label: "Blog", icon: <FileText className="w-4 h-4" /> },
+  { key: "donasi", label: "Donasi", icon: <Gift className="w-4 h-4" />, page: <DonasiTable /> },
+  { key: "events", label: "Events", icon: <List className="w-4 h-4" />, page: <EventsTable /> },
+  { key: "gallery", label: "Gallery", icon: <ImageIcon className="w-4 h-4" />, page: <GalleryTable /> },
+  { key: "videos", label: "Videos", icon: <Youtube className="w-4 h-4" />, page: <VideosTable /> },
+  { key: "programs", label: "Programs", icon: <Target className="w-4 h-4" />, page: <ProgramsTable /> },
+  { key: "blog", label: "Blog", icon: <FileText className="w-4 h-4" />, page: <BlogPostsTable /> },
+  { key: "password", label: "Ganti Password", icon: <KeyRound className="w-4 h-4" />, page: <ChangePasswordForm /> },
 ];
 
 export default function AdminDashboard() {
-  const [active, setActive] = useState("donasi");
+  const [active, setActive] = useState(menu[0].key);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const activePage = menu.find((item) => item.key === active)?.page;
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/admin/login", { replace: true });
+  };
 
   return (
     <SidebarProvider>
@@ -53,7 +68,7 @@ export default function AdminDashboard() {
             </div>
 
             <SidebarContent className="relative z-10">
-              <SidebarGroup className="p-6">
+              <SidebarGroup className="p-6 h-full">
                 {/* Header dengan logo */}
                 <div className="mb-8 text-center">
                   <div className="inline-flex items-center justify-center w-16 h-16 bg-white/20 backdrop-blur-sm rounded-2xl mb-4 shadow-lg">
@@ -95,7 +110,6 @@ export default function AdminDashboard() {
 
                         <span className="ml-3 font-semibold">{item.label}</span>
 
-                        {/* Active indicator - SAMA SEPERTI ASLI */}
                         {active === item.key && (
                           <span className="ml-auto bg-gradient-to-r from-green-400 to-emerald-400 text-green-900 text-xs px-2 py-1 rounded-full font-bold shadow-sm">
                             Aktif
@@ -109,21 +123,32 @@ export default function AdminDashboard() {
                   ))}
                 </SidebarMenu>
 
-                {/* Footer dengan info */}
-                <div className="mt-auto pt-6 border-t border-white/20">
+                {/* Footer: admin yang login + logout */}
+                <div className="mt-auto pt-6 border-t border-white/20 space-y-3">
                   <div className="flex items-center space-x-3 p-3 bg-white/10 backdrop-blur-sm rounded-xl border border-white/20">
-                    <div className="flex items-center justify-center w-10 h-10 bg-gradient-to-br from-green-400 to-emerald-500 rounded-lg shadow-lg">
+                    <div className="flex items-center justify-center w-10 h-10 shrink-0 bg-gradient-to-br from-green-400 to-emerald-500 rounded-lg shadow-lg">
                       <Shield className="w-5 h-5 text-white" />
                     </div>
-                    <div>
-                      <p className="text-white font-semibold text-sm">
-                        Admin Panel
-                      </p>
-                      <p className="text-green-100/70 text-xs">
-                        Sistem Terpadu
-                      </p>
+                    <div className="min-w-0">
+                      <p className="text-white font-semibold text-sm truncate">{user?.name}</p>
+                      <p className="text-green-100/70 text-xs truncate">{user?.email}</p>
                     </div>
                   </div>
+                  <Link
+                    to="/"
+                    className="flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-green-100 hover:bg-white/10 hover:text-white transition-colors"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    Lihat Website
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => void handleLogout()}
+                    className="flex w-full items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-green-100 hover:bg-white/10 hover:text-white transition-colors"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Logout
+                  </button>
                 </div>
               </SidebarGroup>
             </SidebarContent>
@@ -131,12 +156,9 @@ export default function AdminDashboard() {
         </Sidebar>
         <SidebarInset>
           <div className="w-full max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-4 md:py-8 min-h-screen">
-            {active === "donasi" && <DonasiTable />}
-            {active === "events" && <EventsTable />}
-            {active === "gallery" && <GalleryTable />}
-            {active === "videos" && <VideosTable />}
-            {active === "programs" && <ProgramsTable />}
-            {active === "blog" && <BlogPostsTable />}
+            {/* Tombol buka menu di layar kecil */}
+            <SidebarTrigger className="mb-4 md:hidden" />
+            {activePage}
           </div>
         </SidebarInset>
       </div>

@@ -1,11 +1,10 @@
-"use client"
-
+import { $generateHtmlFromNodes, $generateNodesFromDOM } from "@lexical/html"
 import {
   InitialConfigType,
   LexicalComposer,
 } from "@lexical/react/LexicalComposer"
 import { OnChangePlugin } from "@lexical/react/LexicalOnChangePlugin"
-import { EditorState, SerializedEditorState } from "lexical"
+import { $getRoot, $insertNodes, type LexicalEditor } from "lexical"
 
 import { editorTheme } from "@/components/editor/themes/editor-theme"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -22,26 +21,33 @@ const editorConfig: InitialConfigType = {
   },
 }
 
+/** Isi editor dari HTML yang tersimpan di database. */
+function loadHtml(html: string) {
+  return (editor: LexicalEditor) => {
+    const dom = new DOMParser().parseFromString(html, "text/html")
+    const lexicalNodes = $generateNodesFromDOM(editor, dom)
+    $getRoot().clear().select()
+    $insertNodes(lexicalNodes)
+  }
+}
+
+/**
+ * Editor artikel. Menerima & menghasilkan HTML.
+ * HTML ini disanitasi ulang oleh server sebelum disimpan.
+ */
 export function Editor({
-  editorState,
-  editorSerializedState,
-  onChange,
-  onSerializedChange,
+  initialHtml,
+  onHtmlChange,
 }: {
-  editorState?: EditorState
-  editorSerializedState?: SerializedEditorState
-  onChange?: (editorState: EditorState) => void
-  onSerializedChange?: (editorSerializedState: SerializedEditorState) => void
+  initialHtml?: string
+  onHtmlChange: (html: string) => void
 }) {
   return (
     <div className="bg-background overflow-hidden rounded-lg border shadow">
       <LexicalComposer
         initialConfig={{
           ...editorConfig,
-          ...(editorState ? { editorState } : {}),
-          ...(editorSerializedState
-            ? { editorState: JSON.stringify(editorSerializedState) }
-            : {}),
+          ...(initialHtml ? { editorState: loadHtml(initialHtml) } : {}),
         }}
       >
         <TooltipProvider>
@@ -49,9 +55,10 @@ export function Editor({
 
           <OnChangePlugin
             ignoreSelectionChange={true}
-            onChange={(editorState) => {
-              onChange?.(editorState)
-              onSerializedChange?.(editorState.toJSON())
+            onChange={(editorState, editor) => {
+              editorState.read(() => {
+                onHtmlChange($generateHtmlFromNodes(editor, null))
+              })
             }}
           />
         </TooltipProvider>

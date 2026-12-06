@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
-import { INSERT_IMAGE_COMMAND } from "@/components/editor/plugins/images-plugin";
+import { INSERT_IMAGE_COMMAND } from "@/components/editor/plugins/image-commands";
+import { toast } from "sonner";
+import { uploadBlogImage } from "@/api/admin";
+import { getErrorMessage } from "@/lib/api";
 import {
   Dialog,
   DialogContent,
@@ -20,32 +23,19 @@ export function ImageUploadDialog() {
   const [altText, setAltText] = useState("");
 
   const handleFileUpload = async (file: File) => {
-    const formData = new FormData();
-    formData.append("image", file);
-
     setLoading(true);
     try {
-      const response = await fetch("/api/blog-images/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error("Upload failed");
-      }
-
-      const result = await response.json();
+      const url = await uploadBlogImage(file);
 
       editor.dispatchCommand(INSERT_IMAGE_COMMAND, {
-        src: result.url,
+        src: url,
         altText: altText || file.name,
       });
 
       setIsOpen(false);
       setAltText("");
     } catch (error) {
-      console.error("Error uploading image:", error);
-      alert("Failed to upload image");
+      toast.error(getErrorMessage(error, "Gagal mengunggah gambar"));
     } finally {
       setLoading(false);
     }
@@ -75,7 +65,7 @@ export function ImageUploadDialog() {
             <Input
               id="image-file"
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               onChange={handleFileChange}
               disabled={loading}
             />

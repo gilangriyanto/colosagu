@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Menu, X, LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "../contexts/AuthContext";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/use-auth";
+import { hasContactInfo, site } from "@/config/site";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,18 +14,19 @@ import {
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   const navigation = [
     { name: "Beranda", href: "#home" },
     { name: "Tentang Colo", href: "#about" },
     { name: "Aksi Colo", href: "#programs" },
     { name: "Donasi", href: "#donate" },
-    { name: "Kontak", href: "#contact" },
+    ...(hasContactInfo ? [{ name: "Kontak", href: "#contact" }] : []),
   ];
 
-  const handleLogout = () => {
-    logout();
-    window.location.href = "/";
+  const handleLogout = async () => {
+    await logout();
+    navigate("/");
   };
 
   return (
@@ -34,7 +37,7 @@ const Header = () => {
           <div className="flex items-center">
             <img
               src="/images/logo.png"
-              alt="Colo Sagu Nusantara"
+              alt={site.name}
               className="h-16 w-auto"
             />
           </div>
@@ -62,9 +65,7 @@ const Header = () => {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    onClick={() => (window.location.href = "/admin")}
-                  >
+                  <DropdownMenuItem onClick={() => navigate("/admin")}>
                     <User className="w-4 h-4 mr-2" />
                     Dashboard
                   </DropdownMenuItem>
@@ -75,14 +76,13 @@ const Header = () => {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <a href="/admin/login">
-                <Button
-                  variant="default"
-                  className="bg-forest hover:bg-forest-light"
-                >
-                  Login
-                </Button>
-              </a>
+              <Button
+                asChild
+                variant="default"
+                className="bg-forest hover:bg-forest-light"
+              >
+                <Link to="/admin/login">Login</Link>
+              </Button>
             )}
           </nav>
 
@@ -125,8 +125,8 @@ const Header = () => {
                     variant="outline"
                     className="w-full"
                     onClick={() => {
-                      handleLogout();
                       setIsMenuOpen(false);
+                      void handleLogout();
                     }}
                   >
                     <LogOut className="w-4 h-4 mr-2" />
@@ -135,11 +135,9 @@ const Header = () => {
                 </div>
               ) : (
                 <div className="px-3 py-2">
-                  <a href="/admin/login">
-                    <Button className="w-full bg-forest hover:bg-forest-light">
-                      Login
-                    </Button>
-                  </a>
+                  <Button asChild className="w-full bg-forest hover:bg-forest-light">
+                    <Link to="/admin/login">Login</Link>
+                  </Button>
                 </div>
               )}
             </div>

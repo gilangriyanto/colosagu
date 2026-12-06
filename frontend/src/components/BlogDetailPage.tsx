@@ -1,137 +1,43 @@
-import React, { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Calendar, User, Share2, BookOpen } from "lucide-react";
-import { LexicalRenderer } from "./LexicalRenderer";
+import { Link, useParams } from "react-router-dom";
+import { ArrowLeft, BookOpen, Calendar, Share2, User } from "lucide-react";
+import { toast } from "sonner";
+import { ErrorState } from "@/components/states/QueryStates";
+import { isNotFound, useBlogPost, useBlogPosts } from "@/api/public";
+import { formatDate } from "@/lib/format";
+
+const pageClass = "min-h-screen bg-gradient-to-br from-sage/20 via-white to-forest/10";
 
 const BlogDetailPage = () => {
-  console.log("BlogDetailPage rendered"); // Debug log
-  const { id } = useParams(); // Mendapatkan ID dari URL
-  const navigate = useNavigate();
-  const [blogData, setBlogData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [relatedBlogs, setRelatedBlogs] = useState([]);
+  const { id } = useParams();
+  const postId = Number(id);
+  const { data: blogData, isPending, isError, error, refetch } = useBlogPost(postId);
+  const { data: latestPosts = [] } = useBlogPosts({ limit: 3 });
+  const relatedBlogs = latestPosts.filter((post) => post.id !== postId).slice(0, 2);
 
-  useEffect(() => {
-    const fetchBlogData = async () => {
-      setLoading(true);
-      console.log("BlogDetailPage: Starting fetch for ID:", id);
-
-      try {
-        // Coba dulu ambil semua blog posts, lalu filter by ID
-        console.log("BlogDetailPage: Trying to fetch all blog posts first...");
-        const allResponse = await fetch("/api/blog-posts");
-        console.log(
-          "BlogDetailPage: All posts response status:",
-          allResponse.status
-        );
-
-        if (allResponse.ok) {
-          const allData = await allResponse.json();
-          console.log("BlogDetailPage: All blog posts:", allData);
-          console.log(
-            "BlogDetailPage: Looking for ID:",
-            id,
-            "Type:",
-            typeof id
-          );
-
-          // Cari blog berdasarkan ID
-          const foundBlog = allData.find((blog) => {
-            console.log(
-              "Comparing:",
-              blog.id,
-              "with",
-              id,
-              "Types:",
-              typeof blog.id,
-              typeof id
-            );
-            return blog.id == id || blog.id === parseInt(id);
-          });
-
-          console.log("BlogDetailPage: Found blog:", foundBlog);
-
-          if (foundBlog) {
-            setBlogData(foundBlog);
-
-            // Set related blogs (exclude current)
-            const related = allData.filter((blog) => blog.id != id).slice(0, 2);
-            setRelatedBlogs(related);
-          } else {
-            console.log("BlogDetailPage: No blog found with ID:", id);
-            setBlogData(null);
-          }
-        } else {
-          console.error(
-            "BlogDetailPage: Failed to fetch all posts, status:",
-            allResponse.status
-          );
-
-          // Fallback: coba endpoint specific
-          console.log(
-            "BlogDetailPage: Trying specific endpoint /api/blog-posts/" + id
-          );
-          const specificResponse = await fetch(`/api/blog-posts/${id}`);
-          console.log(
-            "BlogDetailPage: Specific endpoint status:",
-            specificResponse.status
-          );
-
-          if (specificResponse.ok) {
-            const specificData = await specificResponse.json();
-            console.log(
-              "BlogDetailPage: Specific endpoint data:",
-              specificData
-            );
-            setBlogData(specificData);
-          } else {
-            setBlogData(null);
-          }
-        }
-      } catch (error) {
-        console.error("BlogDetailPage: Error fetching blog data:", error);
-        setBlogData(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    if (id) {
-      fetchBlogData();
-    } else {
-      console.log("BlogDetailPage: No ID provided");
-      setLoading(false);
-    }
-  }, [id]);
-
-  const handleBackClick = () => {
-    navigate("/blog");
-  };
-
-  const handleRelatedClick = (blogId) => {
-    navigate(`/artikel/${blogId}`);
-  };
-
-  const handleShare = () => {
+  const handleShare = async () => {
+    if (!blogData) return;
     if (navigator.share) {
-      navigator.share({
-        title: blogData?.title,
-        text: blogData?.excerpt,
-        url: window.location.href,
-      });
-    } else {
-      // Fallback untuk browser yang tidak support Web Share API
-      navigator.clipboard.writeText(window.location.href);
-      alert("Link artikel telah disalin!");
+      try {
+        await navigator.share({ title: blogData.title, text: blogData.excerpt, url: window.location.href });
+      } catch {
+        // Pengguna membatalkan dialog bagikan.
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast.success("Link artikel telah disalin!");
+    } catch {
+      toast.error("Link gagal disalin. Salin dari address bar browser.");
     }
   };
 
-  if (loading) {
+  if (isPending && Number.isInteger(postId) && postId > 0) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-sage/20 via-white to-forest/10">
+      <div className={pageClass}>
         <div className="container mx-auto px-4 py-8">
           <div className="max-w-4xl mx-auto">
-            <div className="animate-pulse">
+            <div className="animate-pulse" role="status" aria-label="Memuat artikel">
               <div className="h-6 bg-gray-200 rounded w-32 mb-6"></div>
               <div className="h-8 bg-gray-200 rounded w-3/4 mb-4"></div>
               <div className="h-4 bg-gray-200 rounded w-1/2 mb-8"></div>
@@ -147,9 +53,17 @@ const BlogDetailPage = () => {
     );
   }
 
+  if (isError && !isNotFound(error)) {
+    return (
+      <div className={`${pageClass} flex items-center justify-center`}>
+        <ErrorState error={error} onRetry={() => void refetch()} title="Artikel gagal dimuat" />
+      </div>
+    );
+  }
+
   if (!blogData) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-sage/20 via-white to-forest/10 flex items-center justify-center">
+      <div className={`${pageClass} flex items-center justify-center`}>
         <div className="text-center">
           <BookOpen className="w-16 h-16 text-gray-300 mx-auto mb-4" />
           <h2 className="text-2xl font-semibold text-gray-500 mb-2">
@@ -158,63 +72,50 @@ const BlogDetailPage = () => {
           <p className="text-gray-400 mb-4">
             Artikel yang Anda cari tidak tersedia
           </p>
-          <button
-            onClick={handleBackClick}
-            className="bg-forest text-white px-6 py-2 rounded-lg hover:bg-forest/90 transition-colors"
+          <Link
+            to="/blog"
+            className="inline-block bg-forest text-white px-6 py-2 rounded-lg hover:bg-forest/90 transition-colors"
           >
             Kembali ke Blog
-          </button>
+          </Link>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-sage/20 via-white to-forest/10">
+    <div className={pageClass}>
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-4xl mx-auto">
           {/* Back Button */}
-          <button
-            onClick={handleBackClick}
-            className="flex items-center text-forest hover:text-forest/80 mb-6 transition-colors"
+          <Link
+            to="/blog"
+            className="flex w-fit items-center text-forest hover:text-forest/80 mb-6 transition-colors"
           >
             <ArrowLeft className="w-5 h-5 mr-2" />
             Kembali ke Blog
-          </button>
+          </Link>
 
           {/* Article Header */}
           <article className="bg-white rounded-2xl shadow-xl overflow-hidden">
             <div className="p-8">
               {/* Title */}
               <h1 className="text-4xl font-bold text-gray-800 mb-4 leading-tight">
-                {blogData?.title || "Judul tidak tersedia"}
+                {blogData.title}
               </h1>
 
               {/* Meta Information */}
               <div className="flex flex-wrap items-center gap-6 mb-6 text-gray-600">
                 <div className="flex items-center">
                   <User className="w-5 h-5 mr-2" />
-                  <span>
-                    {blogData?.author || blogData?.penulis || "Colo Sagu Team"}
-                  </span>
+                  <span>{blogData.author}</span>
                 </div>
                 <div className="flex items-center">
                   <Calendar className="w-5 h-5 mr-2" />
-                  <span>
-                    {blogData?.created_at
-                      ? new Date(blogData.created_at).toLocaleDateString(
-                          "id-ID",
-                          {
-                            day: "numeric",
-                            month: "long",
-                            year: "numeric",
-                          }
-                        )
-                      : "Tanggal tidak tersedia"}
-                  </span>
+                  <span>{formatDate(blogData.created_at)}</span>
                 </div>
                 <button
-                  onClick={handleShare}
+                  onClick={() => void handleShare()}
                   className="flex items-center text-forest hover:text-forest/80 transition-colors"
                 >
                   <Share2 className="w-5 h-5 mr-2" />
@@ -223,7 +124,7 @@ const BlogDetailPage = () => {
               </div>
 
               {/* Excerpt */}
-              {blogData?.excerpt && (
+              {blogData.excerpt && (
                 <div className="bg-sage/10 p-4 rounded-lg mb-8">
                   <p className="text-lg text-gray-700 italic">
                     {blogData.excerpt}
@@ -231,29 +132,11 @@ const BlogDetailPage = () => {
                 </div>
               )}
 
-              {/* Content */}
-              <div className="mb-8">
-                <h3 className="text-lg font-semibold mb-4 text-gray-700">
-                  Isi Artikel:
-                </h3>
-                {blogData?.content ? (
-                  <LexicalRenderer content={blogData.content} />
-                ) : (
-                  <p className="text-gray-500 italic">
-                    Konten artikel tidak tersedia
-                  </p>
-                )}
-              </div>
-
-              {/* Debug Info - Hapus ini setelah selesai debug */}
-              {/* <div className="mt-8 p-4 bg-gray-100 rounded-lg text-sm">
-                <h4 className="font-semibold mb-2">
-                  Debug Info (hapus nanti):
-                </h4>
-                <pre className="text-xs overflow-auto">
-                  {JSON.stringify(blogData, null, 2)}
-                </pre>
-              </div> */}
+              {/* Content — HTML sudah disanitasi oleh server sebelum disimpan */}
+              <div
+                className="article-content mb-8"
+                dangerouslySetInnerHTML={{ __html: blogData.content }}
+              />
             </div>
           </article>
 
@@ -265,20 +148,20 @@ const BlogDetailPage = () => {
               </h2>
               <div className="grid md:grid-cols-2 gap-6">
                 {relatedBlogs.map((blog) => (
-                  <article
+                  <Link
                     key={blog.id}
-                    onClick={() => handleRelatedClick(blog.id)}
-                    className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 cursor-pointer transform hover:-translate-y-1"
+                    to={`/artikel/${blog.id}`}
+                    className="block bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1"
                   >
-                    <div className="p-6">
+                    <article className="p-6">
                       <h3 className="text-xl font-bold text-gray-800 mb-3 line-clamp-2 hover:text-forest transition-colors">
                         {blog.title}
                       </h3>
                       <p className="text-gray-600 line-clamp-3">
                         {blog.excerpt}
                       </p>
-                    </div>
-                  </article>
+                    </article>
+                  </Link>
                 ))}
               </div>
             </section>

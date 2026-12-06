@@ -33,14 +33,15 @@ import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { toast } from "sonner";
+import { uploadBlogImage } from "@/api/admin";
+import { getErrorMessage } from "@/lib/api";
+import { INSERT_IMAGE_COMMAND, type InsertImagePayload } from "./image-commands";
 
-export type InsertImagePayload = Readonly<ImagePayload>;
 
 const getDOMSelection = (targetWindow: Window | null): Selection | null =>
   CAN_USE_DOM ? (targetWindow || window).getSelection() : null;
 
-export const INSERT_IMAGE_COMMAND: LexicalCommand<InsertImagePayload> =
-  createCommand("INSERT_IMAGE_COMMAND");
 
 export function InsertImageUriDialogBody({
   onClick,
@@ -102,26 +103,11 @@ export function InsertImageUploadedDialogBody({
   const loadImage = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
 
-    const file = files[0];
-    const formData = new FormData();
-    formData.append("image", file);
-
     setLoading(true);
     try {
-      const response = await fetch("/api/blog-images/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error("Upload failed");
-      }
-
-      const result = await response.json();
-      setSrc(result.url);
+      setSrc(await uploadBlogImage(files[0]));
     } catch (error) {
-      console.error("Error uploading image:", error);
-      alert("Failed to upload image");
+      toast.error(getErrorMessage(error, "Gagal mengunggah gambar"));
     } finally {
       setLoading(false);
     }
@@ -135,7 +121,7 @@ export function InsertImageUploadedDialogBody({
           id="image-upload"
           type="file"
           onChange={(e) => loadImage(e.target.files)}
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp"
           data-test-id="image-modal-file-upload"
           disabled={loading}
         />

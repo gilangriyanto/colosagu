@@ -1,145 +1,83 @@
-import { useState, useEffect } from "react";
-import {
-  ColumnDef,
-  flexRender,
-  getCoreRowModel,
-  useReactTable,
-  getSortedRowModel,
-  SortingState,
-} from "@tanstack/react-table";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { useState } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
+import { ExternalLink, Plus } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Edit, Trash2, Plus, ExternalLink } from "lucide-react";
-import axios from "axios";
-import { toast } from "sonner";
+import { AdminDataTable } from "@/components/admin/AdminDataTable";
+import { RowActions } from "@/components/admin/RowActions";
+import { useAdminDelete, useAdminList, useAdminSave } from "@/api/admin";
+import { getErrorMessage } from "@/lib/api";
+import { formatDate } from "@/lib/format";
+import type { Video } from "@/lib/types";
 
-interface Video {
-  id: number;
+interface VideoForm {
   title: string;
   description: string;
   youtube_url: string;
   thumbnail_url: string;
   is_featured: boolean;
-  created_at: string;
 }
 
+const emptyForm: VideoForm = { title: "", description: "", youtube_url: "", thumbnail_url: "", is_featured: false };
+
 export default function VideosTable() {
-  const [videos, setVideos] = useState<Video[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const { data: videos = [], isPending, isError, error, refetch } = useAdminList<Video>("videos");
+  const save = useAdminSave<Omit<VideoForm, "description" | "thumbnail_url"> & { description: string | null; thumbnail_url: string | null }>("videos");
+  const remove = useAdminDelete("videos");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingVideo, setEditingVideo] = useState<Video | null>(null);
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    youtube_url: "",
-    thumbnail_url: "",
-    is_featured: false,
-  });
+  const [formData, setFormData] = useState<VideoForm>(emptyForm);
 
-  const fetchVideos = async () => {
-    setLoading(true);
-    try {
-      const response = await axios.get("/api/videos");
-      setVideos(response.data);
-    } catch (error) {
-      console.error("Error fetching videos:", error);
-      toast.error("Gagal mengambil data video");
-    }
-    setLoading(false);
+  const openDialog = (video: Video | null) => {
+    setEditingVideo(video);
+    setFormData(video ? {
+      title: video.title,
+      description: video.description ?? "",
+      youtube_url: video.youtube_url,
+      thumbnail_url: video.thumbnail_url ?? "",
+      is_featured: video.is_featured,
+    } : emptyForm);
+    setIsDialogOpen(true);
   };
-
-  useEffect(() => {
-    fetchVideos();
-  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      if (editingVideo) {
-        await axios.put(`/api/videos/${editingVideo.id}`, formData);
-        toast.success("Video berhasil diperbarui");
-      } else {
-        await axios.post("/api/videos", formData);
-        toast.success("Video berhasil ditambahkan");
-      }
+      await save.mutateAsync({
+        id: editingVideo?.id,
+        payload: {
+          ...formData,
+          description: formData.description.trim() || null,
+          thumbnail_url: formData.thumbnail_url.trim() || null,
+        },
+      });
+      toast.success(editingVideo ? "Video berhasil diperbarui" : "Video berhasil ditambahkan");
       setIsDialogOpen(false);
-      setEditingVideo(null);
-      resetForm();
-      fetchVideos();
-    } catch (error) {
-      console.error("Error saving video:", error);
-      toast.error("Gagal menyimpan video");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Gagal menyimpan video"));
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm("Apakah Anda yakin ingin menghapus video ini?")) return;
+  const handleDelete = async (video: Video) => {
+    if (!confirm(`Hapus video "${video.title}"?`)) return;
     try {
-      await axios.delete(`/api/videos/${id}`);
+      await remove.mutateAsync(video.id);
       toast.success("Video berhasil dihapus");
-      fetchVideos();
-    } catch (error) {
-      console.error("Error deleting video:", error);
-      toast.error("Gagal menghapus video");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Gagal menghapus video"));
     }
-  };
-
-  const handleEdit = (video: Video) => {
-    setEditingVideo(video);
-    setFormData({
-      title: video.title,
-      description: video.description || "",
-      youtube_url: video.youtube_url,
-      thumbnail_url: video.thumbnail_url || "",
-      is_featured: video.is_featured,
-    });
-    setIsDialogOpen(true);
-  };
-
-  const resetForm = () => {
-    setFormData({
-      title: "",
-      description: "",
-      youtube_url: "",
-      thumbnail_url: "",
-      is_featured: false,
-    });
-  };
-
-  const openDialog = () => {
-    setEditingVideo(null);
-    resetForm();
-    setIsDialogOpen(true);
   };
 
   const columns: ColumnDef<Video>[] = [
     {
       accessorKey: "title",
       header: "Judul",
-      cell: ({ row }) => (
-        <div className="max-w-xs">
-          <p className="font-medium truncate">{row.getValue("title")}</p>
-        </div>
-      ),
+      cell: ({ row }) => <p className="max-w-xs font-medium truncate">{row.original.title}</p>,
     },
     {
       accessorKey: "youtube_url",
@@ -147,16 +85,15 @@ export default function VideosTable() {
       cell: ({ row }) => (
         <div className="flex items-center space-x-2">
           <a
-            href={row.getValue("youtube_url")}
+            href={row.original.youtube_url}
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="Buka di YouTube"
             className="text-blue-600 hover:text-blue-800"
           >
             <ExternalLink className="w-4 h-4" />
           </a>
-          <span className="text-xs text-gray-500 truncate max-w-32">
-            {row.getValue("youtube_url")}
-          </span>
+          <span className="text-xs text-gray-500 truncate max-w-32">{row.original.youtube_url}</span>
         </div>
       ),
     },
@@ -164,207 +101,119 @@ export default function VideosTable() {
       accessorKey: "is_featured",
       header: "Featured",
       cell: ({ row }) => (
-        <span
-          className={`px-2 py-1 rounded-full text-xs ${
-            row.getValue("is_featured")
-              ? "bg-green-100 text-green-800"
-              : "bg-gray-100 text-gray-800"
-          }`}
-        >
-          {row.getValue("is_featured") ? "Ya" : "Tidak"}
+        <span className={`px-2 py-1 rounded-full text-xs ${row.original.is_featured ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}`}>
+          {row.original.is_featured ? "Ya" : "Tidak"}
         </span>
       ),
     },
     {
       accessorKey: "created_at",
       header: "Tanggal Dibuat",
-      cell: ({ row }) => (
-        <span className="text-sm">
-          {new Date(row.getValue("created_at")).toLocaleDateString("id-ID")}
-        </span>
-      ),
+      cell: ({ row }) => <span className="text-sm">{formatDate(row.original.created_at)}</span>,
     },
     {
       id: "actions",
       header: "Aksi",
       cell: ({ row }) => (
-        <div className="flex space-x-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleEdit(row.original)}
-          >
-            <Edit className="w-4 h-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleDelete(row.original.id)}
-            className="text-red-600 hover:text-red-800"
-          >
-            <Trash2 className="w-4 h-4" />
-          </Button>
-        </div>
+        <RowActions
+          onEdit={() => openDialog(row.original)}
+          onDelete={() => void handleDelete(row.original)}
+          disabled={remove.isPending}
+        />
       ),
     },
   ];
 
-  const table = useReactTable({
-    data: videos,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    onSortingChange: setSorting,
-    state: {
-      sorting,
-    },
-  });
-
-  if (loading) {
-    return <div className="text-center py-8">Loading...</div>;
-  }
-
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap gap-2 justify-between items-center">
         <h2 className="text-2xl font-bold">Manajemen Video Channel</h2>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button onClick={openDialog}>
-              <Plus className="w-4 h-4 mr-2" />
-              Tambah Video
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>
-                {editingVideo ? "Edit Video" : "Tambah Video Baru"}
-              </DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="title">Judul Video *</Label>
-                  <Input
-                    id="title"
-                    value={formData.title}
-                    onChange={(e) =>
-                      setFormData({ ...formData, title: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="youtube_url">URL YouTube *</Label>
-                  <Input
-                    id="youtube_url"
-                    value={formData.youtube_url}
-                    onChange={(e) =>
-                      setFormData({ ...formData, youtube_url: e.target.value })
-                    }
-                    placeholder="https://www.youtube.com/watch?v=..."
-                    required
-                  />
-                </div>
-              </div>
+        <Button onClick={() => openDialog(null)}>
+          <Plus className="w-4 h-4 mr-2" />
+          Tambah Video
+        </Button>
+      </div>
 
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{editingVideo ? "Edit Video" : "Tambah Video Baru"}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+            <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="description">Deskripsi</Label>
-                <Textarea
-                  id="description"
-                  value={formData.description}
-                  onChange={(e) =>
-                    setFormData({ ...formData, description: e.target.value })
-                  }
-                  rows={3}
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="thumbnail_url">URL Thumbnail</Label>
+                <Label htmlFor="title">Judul Video *</Label>
                 <Input
-                  id="thumbnail_url"
-                  value={formData.thumbnail_url}
-                  onChange={(e) =>
-                    setFormData({ ...formData, thumbnail_url: e.target.value })
-                  }
-                  placeholder="https://img.youtube.com/vi/..."
+                  id="title"
+                  value={formData.title}
+                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  maxLength={255}
+                  required
                 />
               </div>
-
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="is_featured"
-                  checked={formData.is_featured}
-                  onCheckedChange={(checked) =>
-                    setFormData({ ...formData, is_featured: checked })
-                  }
+              <div>
+                <Label htmlFor="youtube_url">URL YouTube *</Label>
+                <Input
+                  id="youtube_url"
+                  type="url"
+                  value={formData.youtube_url}
+                  onChange={(e) => setFormData({ ...formData, youtube_url: e.target.value })}
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  required
                 />
-                <Label htmlFor="is_featured">Video Unggulan</Label>
               </div>
+            </div>
 
-              <div className="flex justify-end space-x-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setIsDialogOpen(false)}
-                >
-                  Batal
-                </Button>
-                <Button type="submit">
-                  {editingVideo ? "Update" : "Simpan"}
-                </Button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
-      </div>
+            <div>
+              <Label htmlFor="description">Deskripsi</Label>
+              <Textarea
+                id="description"
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                rows={3}
+                maxLength={5000}
+              />
+            </div>
 
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader className="bg-forest ">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id} className="text-white">
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id}>
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext()
-                      )}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center"
-                >
-                  Tidak ada data video
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+            <div>
+              <Label htmlFor="thumbnail_url">URL Thumbnail</Label>
+              <Input
+                id="thumbnail_url"
+                type="url"
+                value={formData.thumbnail_url}
+                onChange={(e) => setFormData({ ...formData, thumbnail_url: e.target.value })}
+                placeholder="https://img.youtube.com/vi/..."
+              />
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="is_featured"
+                checked={formData.is_featured}
+                onCheckedChange={(checked) => setFormData({ ...formData, is_featured: checked })}
+              />
+              <Label htmlFor="is_featured">Video Unggulan (tampil di halaman depan)</Label>
+            </div>
+
+            <div className="flex justify-end space-x-2">
+              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Batal</Button>
+              <Button type="submit" disabled={save.isPending}>
+                {save.isPending ? "Menyimpan..." : editingVideo ? "Update" : "Simpan"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <AdminDataTable
+        columns={columns}
+        data={videos}
+        isPending={isPending}
+        isError={isError}
+        error={error}
+        onRetry={() => void refetch()}
+        emptyText="Belum ada video"
+      />
     </div>
   );
 }

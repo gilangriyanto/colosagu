@@ -173,3 +173,40 @@ All colors MUST be HSL.
     overflow: hidden;
   }
 }
+
+/* Isi artikel blog (HTML dari editor, sudah disanitasi server). */
+@layer components {
+  .article-content {
+    @apply text-gray-700 leading-relaxed;
+  }
+  .article-content p {
+    @apply mb-4;
+  }
+  .article-content h1 {
+    @apply mb-4 mt-8 text-3xl font-bold text-gray-800;
+  }
+  .article-content h2 {
+    @apply mb-4 mt-8 text-2xl font-bold text-gray-800;
+  }
+  .article-content h3 {
+    @apply mb-3 mt-6 text-xl font-semibold text-gray-800;
+  }
+  .article-content ul {
+    @apply mb-4 list-disc pl-6;
+  }
+  .article-content ol {
+    @apply mb-4 list-decimal pl-6;
+  }
+  .article-content li {
+    @apply mb-1;
+  }
+  .article-content blockquote {
+    @apply my-6 border-l-4 border-forest/40 pl-4 italic text-gray-600;
+  }
+  .article-content a {
+    @apply text-forest underline hover:text-forest/80;
+  }
+  .article-content img {
+    @apply my-6 h-auto max-w-full rounded-lg;
+  }
+}
