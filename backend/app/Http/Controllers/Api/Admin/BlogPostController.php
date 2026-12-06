@@ -6,14 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\BlogPostRequest;
 use App\Http\Resources\BlogPostResource;
 use App\Models\BlogPost;
-use App\Services\HtmlSanitizer;
+use App\Services\BlogContent;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
-/** Admin melihat semua artikel, termasuk draft. Isi HTML selalu disanitasi sebelum disimpan. */
+/**
+ * Admin melihat semua artikel, termasuk draft.
+ * Isi HTML selalu disanitasi sebelum disimpan, dan gambar yang tidak lagi
+ * dipakai ikut dihapus dari disk.
+ */
 class BlogPostController extends Controller
 {
-    public function __construct(private readonly HtmlSanitizer $sanitizer) {}
+    public function __construct(private readonly BlogContent $content) {}
 
     public function index(): AnonymousResourceCollection
     {
@@ -32,7 +36,9 @@ class BlogPostController extends Controller
 
     public function update(BlogPostRequest $request, BlogPost $blogPost): BlogPostResource
     {
+        $oldContent = $blogPost->content;
         $blogPost->update($this->payload($request));
+        $this->content->deleteUnusedImages($oldContent, $blogPost->content);
 
         return new BlogPostResource($blogPost);
     }
@@ -40,6 +46,7 @@ class BlogPostController extends Controller
     public function destroy(BlogPost $blogPost): Response
     {
         $blogPost->delete();
+        $this->content->deleteUnusedImages($blogPost->content);
 
         return response()->noContent();
     }
@@ -47,7 +54,7 @@ class BlogPostController extends Controller
     private function payload(BlogPostRequest $request): array
     {
         $data = $request->validated();
-        $data['content'] = $this->sanitizer->sanitize($data['content']);
+        $data['content'] = $this->content->forStorage($data['content']);
         $data['author'] = filled($data['author'] ?? null) ? $data['author'] : 'Colo Sagu Team';
 
         return $data;

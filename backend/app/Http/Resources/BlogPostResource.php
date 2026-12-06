@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\BlogPost;
+use App\Services\BlogContent;
 use Illuminate\Http\Request;
 
 /**
@@ -16,7 +17,8 @@ class BlogPostResource extends BlogPostSummaryResource
     {
         return [
             ...parent::toArray($request),
-            'content' => $this->content,
+            // URL gambar relatif dilengkapi dengan APP_URL yang berlaku sekarang.
+            'content' => app(BlogContent::class)->forOutput($this->content),
         ];
     }
 }
