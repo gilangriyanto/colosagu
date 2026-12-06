@@ -251,11 +251,12 @@ export function ImageResizer({
           className="image-caption-button absolute bottom-1 left-1/2 -translate-x-1/2"
           ref={buttonRef}
           variant={"outline"}
+          type="button"
           onClick={() => {
             setShowCaption(!showCaption)
           }}
         >
-          Add Caption
+          Tambah keterangan
         </Button>
       )}
       <div

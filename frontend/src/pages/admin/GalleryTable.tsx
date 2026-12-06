@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -25,18 +25,12 @@ export default function GalleryTable() {
   const [editRow, setEditRow] = useState<GalleryItem | null>(null);
   const [title, setTitle] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-
   // Pratinjau file yang dipilih (dibuat di browser, belum di-upload).
-  useEffect(() => {
-    if (!file) {
-      setPreviewUrl(null);
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+  // URL lama baru dilepas SETELAH gambar baru tampil, supaya tidak ada gambar rusak sesaat.
+  const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  useEffect(() => () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
 
   const openDialog = (row: GalleryItem | null) => {
     setEditRow(row);

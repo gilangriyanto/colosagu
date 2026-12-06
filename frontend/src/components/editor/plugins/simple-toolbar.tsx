@@ -24,7 +24,6 @@ import {
   Quote,
   List,
   ListOrdered,
-  ImageIcon,
   Type,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -152,6 +151,9 @@ export function SimpleToolbar() {
         size="sm"
         onClick={() => formatText("bold")}
         className="toolbar-button"
+        type="button"
+        aria-label="Tebal"
+        title="Tebal"
       >
         <Bold className="w-4 h-4" />
       </Button>
@@ -161,6 +163,9 @@ export function SimpleToolbar() {
         size="sm"
         onClick={() => formatText("italic")}
         className="toolbar-button"
+        type="button"
+        aria-label="Miring"
+        title="Miring"
       >
         <Italic className="w-4 h-4" />
       </Button>
@@ -170,6 +175,9 @@ export function SimpleToolbar() {
         size="sm"
         onClick={() => formatText("underline")}
         className="toolbar-button"
+        type="button"
+        aria-label="Garis bawah"
+        title="Garis bawah"
       >
         <Underline className="w-4 h-4" />
       </Button>
@@ -179,6 +187,9 @@ export function SimpleToolbar() {
         size="sm"
         onClick={() => formatText("strikethrough")}
         className="toolbar-button"
+        type="button"
+        aria-label="Coret"
+        title="Coret"
       >
         <Strikethrough className="w-4 h-4" />
       </Button>
@@ -191,6 +202,9 @@ export function SimpleToolbar() {
         size="sm"
         onClick={() => insertList("bullet")}
         className="toolbar-button"
+        type="button"
+        aria-label="Daftar berpoin"
+        title="Daftar berpoin"
       >
         <List className="w-4 h-4" />
       </Button>
@@ -200,6 +214,9 @@ export function SimpleToolbar() {
         size="sm"
         onClick={() => insertList("number")}
         className="toolbar-button"
+        type="button"
+        aria-label="Daftar bernomor"
+        title="Daftar bernomor"
       >
         <ListOrdered className="w-4 h-4" />
       </Button>

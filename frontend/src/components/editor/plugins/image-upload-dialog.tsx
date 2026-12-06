@@ -51,7 +51,7 @@ export function ImageUploadDialog() {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="toolbar-button">
+        <Button variant="ghost" size="sm" className="toolbar-button" type="button" aria-label="Sisipkan gambar" title="Sisipkan gambar">
           <ImageIcon className="w-4 h-4" />
         </Button>
       </DialogTrigger>
@@ -71,7 +71,7 @@ export function ImageUploadDialog() {
             />
           </div>
           <div>
-            <Label htmlFor="alt-text">Alt Text (Optional)</Label>
+            <Label htmlFor="alt-text">Teks alternatif (opsional)</Label>
             <Input
               id="alt-text"
               value={altText}
@@ -80,7 +80,7 @@ export function ImageUploadDialog() {
               disabled={loading}
             />
           </div>
-          {loading && <p className="text-sm text-gray-500">Uploading...</p>}
+          {loading && <p className="text-sm text-gray-500">Mengunggah...</p>}
         </div>
       </DialogContent>
     </Dialog>

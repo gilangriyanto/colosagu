@@ -154,7 +154,8 @@ export default function AdminDashboard() {
             </SidebarContent>
           </div>
         </Sidebar>
-        <SidebarInset>
+        {/* min-w-0: supaya tabel lebar bisa di-scroll di dalam kartu, bukan melebarkan halaman */}
+        <SidebarInset className="min-w-0">
           <div className="w-full max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-4 md:py-8 min-h-screen">
             {/* Tombol buka menu di layar kecil */}
             <SidebarTrigger className="mb-4 md:hidden" />
