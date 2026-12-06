@@ -3,6 +3,7 @@
 Status: **DISETUJUI**. Keputusan pemilik ada di bagian 10 dan **mengalahkan** isi bagian lain kalau bertentangan. Bagian 9 disimpan sebagai arsip pertanyaan.
 
 > **Catatan setelah selesai:** daftar endpoint, nama field, dan env yang FINAL ada di [README.md](../README.md). Rencana di bawah ini dipertahankan sebagai arsip (beberapa detail berubah saat implementasi, mis. `snap_js_url`, `min_amount`, ganti password, dan menu Users yang dihapus).
+
 Branch: `refactor/revamp-colosagu`. Dasar temuan: [AUDIT_REPORT.md](AUDIT_REPORT.md).
 
 Bagian 9 berisi pertanyaan yang perlu dijawab sebelum Tahap 1.
