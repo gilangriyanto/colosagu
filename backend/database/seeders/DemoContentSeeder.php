@@ -9,7 +9,8 @@ use App\Models\Video;
 use Illuminate\Database\Seeder;
 
 /**
- * Contoh konten untuk uji coba di lokal (SEED_DEMO_CONTENT=true).
+ * Contoh konten untuk uji coba di LOKAL saja. Tidak ikut `migrate --seed`.
+ * Jalankan manual: php artisan db:seed --class=DemoContentSeeder
  * Semua judul diberi awalan "[Contoh]" supaya jelas bukan konten asli.
  * Galeri tidak diisi karena butuh file gambar — tambahkan lewat dashboard admin.
  */
@@ -17,6 +18,10 @@ class DemoContentSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->isProduction()) {
+            throw new RuntimeException('Contoh konten tidak boleh dibuat di production (APP_ENV=production).');
+        }
+
         if (Program::exists() || BlogPost::exists()) {
             $this->command?->warn('Konten sudah ada, contoh data dilewati.');
 

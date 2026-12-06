@@ -14,7 +14,4 @@ return [
         'password' => env('ADMIN_PASSWORD'),
     ],
 
-    // true = tambahkan contoh konten untuk uji coba (jangan dipakai di production).
-    'demo_content' => (bool) env('SEED_DEMO_CONTENT', false),
-
 ];

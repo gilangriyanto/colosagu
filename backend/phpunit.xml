@@ -32,7 +32,6 @@
         <env name="MIDTRANS_IS_PRODUCTION" value="false"/>
         <env name="MIDTRANS_SERVER_KEY" value="test-server-key"/>
         <env name="MIDTRANS_CLIENT_KEY" value="test-client-key"/>
-        <env name="SEED_DEMO_CONTENT" value="false"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

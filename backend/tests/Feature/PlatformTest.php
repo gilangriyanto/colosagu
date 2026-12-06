@@ -2,8 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\BlogPost;
+use App\Models\DonationEvent;
+use App\Models\Program;
 use App\Models\User;
+use App\Models\Video;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DemoContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -55,6 +60,25 @@ class PlatformTest extends TestCase
 
         $this->assertSame(1, User::count());
         $this->postJson('/api/auth/login', ['email' => 'admin@example.com', 'password' => 'sudah-diganti'])->assertOk();
+    }
+
+    public function test_default_seeder_never_creates_demo_content(): void
+    {
+        config(['seed.admin' => ['name' => 'Admin', 'email' => 'admin@example.com', 'password' => 'password-awal']]);
+
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertSame(0, Program::count() + BlogPost::count() + Video::count() + DonationEvent::count());
+    }
+
+    public function test_demo_seeder_works_locally_but_refuses_in_production(): void
+    {
+        $this->seed(DemoContentSeeder::class);
+        $this->assertGreaterThan(0, Program::count());
+
+        $this->app['env'] = 'production';
+        $this->expectException(\RuntimeException::class);
+        $this->app->make(DemoContentSeeder::class)->run();
     }
 
     public function test_seeder_refuses_to_run_without_admin_password(): void
