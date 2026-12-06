@@ -7,6 +7,7 @@ use App\Models\DonationEvent;
 use App\Models\Program;
 use App\Models\Video;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 /**
  * Contoh konten untuk uji coba di LOKAL saja. Tidak ikut `migrate --seed`.
