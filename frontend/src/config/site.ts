@@ -46,8 +46,10 @@ export const site = {
 
   programs: {
     subtitle: "Program dan inisiatif kami untuk membangun ketahanan pangan berkelanjutan di Papua",
-    // PERLU DICEK: angka-angka di timeline ini berasal dari kode lama dan
-    // belum diverifikasi. Kosongkan array ini ([]) untuk menyembunyikan timeline.
+    // Timeline DISEMBUNYIKAN sampai angkanya dikonfirmasi pihak Colo Sagu.
+    // Ubah ke true untuk menampilkannya lagi.
+    showTimeline: false,
+    // PERLU DICEK: angka-angka di bawah berasal dari kode lama dan belum diverifikasi.
     timeline: [
       { year: "2023", title: "Peluncuran Gerakan Colo Sagu", description: "Memulai gerakan edukasi dan sosialisasi budaya pangan sagu di 5 kabupaten Papua" },
       { year: "2024", title: "Ekspansi Program Budidaya", description: "Mengembangkan program budidaya sagu modern dengan melibatkan 150 petani lokal" },
@@ -84,7 +86,7 @@ export const site = {
   social: {
     facebook: "", // contoh: "https://facebook.com/..."
     instagram: "", // contoh: "https://instagram.com/..."
-    youtube: "", // contoh: "https://youtube.com/@..."
+    youtube: "https://www.youtube.com/@colosaguofficial",
   },
 
   footer: {

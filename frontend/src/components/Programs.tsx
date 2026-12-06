@@ -91,7 +91,7 @@ const Programs = () => {
         </div>
 
         {/* Timeline Section */}
-        {site.programs.timeline.length > 0 && (
+        {site.programs.showTimeline && site.programs.timeline.length > 0 && (
           <div className="bg-gradient-to-r from-forest/5 to-sago/5 rounded-3xl p-6 md:p-8 lg:p-12">
             <h3 className="text-2xl md:text-3xl font-bold text-center mb-8 md:mb-12 text-foreground">
               Timeline <span className="text-forest">Colo Sagu</span>
